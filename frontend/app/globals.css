@@ -48,6 +48,7 @@ body {
   color: #fff;
 }
 
+@layer components {
 /* ---------- Retro window title bar ---------- */
 .titlebar {
   background: linear-gradient(180deg, #d4484d 0%, #b2292f 42%, #8c1a1f 52%, #a52328 100%);
@@ -191,6 +192,8 @@ button:hover > .bubble:not(.bubble-active) {
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+} /* end @layer components */
 
 @media (prefers-reduced-motion: reduce) {
   *,

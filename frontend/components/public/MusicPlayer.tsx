@@ -76,7 +76,7 @@ export function MusicPlayer() {
         aria-pressed={playing}
         aria-label={playing ? "Mute music" : "Play music"}
         title={playing ? "mute music" : "play music"}
-        className="bubble fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-40 size-14"
+        className="bubble fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-[55] size-14"
       >
         <span className="bubble-inner text-xl" style={{ "--b1": "#c0353b", "--b2": "#3a0e11" } as React.CSSProperties}>
           {playing ? (
