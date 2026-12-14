@@ -1,0 +1,196 @@
+@import "tailwindcss";
+
+/* Gothic Y2K palette — see reference/gothi.png */
+@theme {
+  --color-blood-950: #120304;
+  --color-blood-900: #1f0608;
+  --color-blood-850: #2a0a0c;
+  --color-blood-800: #3a0e11;
+  --color-blood-700: #5a1418;
+  --color-blood-600: #8a1d22;
+  --color-blood-500: #b8292f;
+  --color-blood-400: #e0454a;
+  --color-blood-300: #f07075;
+  --color-ink: #f3ecec;
+  --color-ash: #a39596;
+  --color-ash-dim: #7d7071;
+  --color-card: #0b0606;
+  --color-line: #2c0d10;
+  --color-chrome: #c9c4c5;
+
+  --font-display: var(--font-audiowide), "Trebuchet MS", sans-serif;
+  --font-body: var(--font-grotesk), system-ui, sans-serif;
+}
+
+html {
+  background: var(--color-blood-900);
+  color-scheme: dark;
+}
+
+body {
+  min-height: 100dvh;
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  background:
+    radial-gradient(120% 60% at 50% 0%, #4a1014 0%, transparent 60%),
+    linear-gradient(180deg, var(--color-blood-850) 0%, var(--color-blood-900) 55%, var(--color-blood-950) 100%);
+  background-attachment: fixed;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-blood-400);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--color-blood-500);
+  color: #fff;
+}
+
+/* ---------- Retro window title bar ---------- */
+.titlebar {
+  background: linear-gradient(180deg, #d4484d 0%, #b2292f 42%, #8c1a1f 52%, #a52328 100%);
+  border: 1px solid #5c1216;
+  box-shadow:
+    inset 0 1px 0 #ff9a9e88,
+    inset 0 -2px 4px #0005,
+    0 6px 18px #0007;
+}
+.winbtn {
+  display: grid;
+  place-items: center;
+  width: 2.1rem;
+  height: 1.7rem;
+  border-radius: 0.45rem;
+  border: 1px solid #1a0405;
+  color: #f3ecec;
+  font-size: 0.8rem;
+  font-weight: 700;
+  background: linear-gradient(180deg, #6b6566 0%, #3a3536 50%, #2a2526 100%);
+  box-shadow: inset 0 1px 0 #ffffff40;
+}
+.winbtn-close {
+  background: linear-gradient(180deg, #e3555a 0%, #b5272d 50%, #8e1a1f 100%);
+}
+
+/* ---------- Display heading with red glow ---------- */
+.glow-title {
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  background: linear-gradient(180deg, #ff7a7f 0%, #e0454a 45%, #b52a30 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 10px #e0454a66);
+}
+
+/* ---------- Square avatar ---------- */
+.avatar {
+  border-radius: 1.1rem;
+  background: linear-gradient(160deg, #241011 0%, #050202 100%);
+  border: 3px solid #1a0507;
+  box-shadow:
+    0 0 0 1px #6b1a1e,
+    0 0 22px #e0454a33,
+    inset 0 1px 0 #ffffff14;
+}
+
+/* ---------- Glossy highlight bubbles ---------- */
+.bubble {
+  position: relative;
+  border-radius: 9999px;
+  padding: 3px; /* chrome ring thickness */
+  background: linear-gradient(160deg, #e2dfe0 0%, #8d8788 45%, #4a4546 100%);
+  box-shadow:
+    0 0 0 2px #120304,
+    0 6px 14px #0008;
+  transition: box-shadow 160ms ease, transform 160ms ease;
+}
+.bubble-inner {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 9999px;
+  overflow: hidden;
+  color: #fff;
+  background: radial-gradient(circle at 50% 120%, var(--b1, #b8292f) 0%, var(--b2, #3a0e11) 70%, #0b0203 100%);
+}
+.bubble-inner::after {
+  /* glossy highlight, top-left */
+  content: "";
+  position: absolute;
+  left: 14%;
+  top: 8%;
+  width: 34%;
+  height: 26%;
+  border-radius: 9999px;
+  background: radial-gradient(circle, #ffffffcc 0%, #ffffff33 55%, transparent 75%);
+  pointer-events: none;
+}
+.bubble-active {
+  box-shadow:
+    0 0 0 3px #120304,
+    0 0 0 6px #e0454a,
+    0 0 18px #e0454aaa;
+}
+button:hover > .bubble:not(.bubble-active) {
+  transform: translateY(-1px);
+}
+
+/* ---------- Feed cards ---------- */
+.card {
+  background: var(--color-card);
+  border: 1px solid var(--color-line);
+  border-radius: 1rem;
+  overflow: hidden;
+  box-shadow: 0 10px 24px #0006;
+}
+.media-placeholder {
+  position: relative;
+  background: linear-gradient(var(--ang, 160deg), var(--a, #a83a3f) 0%, var(--b, #7a1519) 45%, #120304 100%);
+}
+.sparkle::after {
+  content: "\2727";
+  position: absolute;
+  right: 9%;
+  top: 6%;
+  font-size: 1.35rem;
+  color: #fff;
+  text-shadow: 0 0 10px #fff9;
+  pointer-events: none;
+}
+.quote-card {
+  background: linear-gradient(170deg, #9a2a2f 0%, #5a1418 35%, #1f0608 100%);
+}
+
+/* skeleton shimmer */
+.skeleton {
+  background: linear-gradient(100deg, #1a0709 30%, #2c0d10 50%, #1a0709 70%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s infinite linear;
+}
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
