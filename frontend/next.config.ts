@@ -5,8 +5,9 @@ import type { NextConfig } from "next";
 const backendUrl = (process.env.BACKEND_URL || "http://localhost:4000").replace(/\/+$/, "");
 
 const nextConfig: NextConfig = {
-  cacheComponents: true,
-  partialPrefetching: true,
+  // Cache Components / PPR are off on purpose: every page is a client component that
+  // fetches from the Express API, and Activity-based route preservation would keep
+  // stale admin form state alive between navigations.
   poweredByHeader: false,
   turbopack: {
     rules: {

@@ -72,7 +72,9 @@ reference/ design files (do not modify)
 - Public feed and admin pages are client components; no SSR complexity needed (SEO not a priority).
 - Use plain `<img>` / `<video>` with Cloudinary URLs (use Cloudinary transformations for sizing), not `next/image`.
 - Auth is same-origin via a proxy: `next.config.ts` rewrites `/api/*` → Express (`BACKEND_URL`). The frontend always calls relative `/api/...`. Cookie is `httpOnly; secure (prod); sameSite=lax`, first-party on the frontend domain. This is a rewrite, not a Next API route — Next still never touches the DB. CORS stays restricted to `CLIENT_ORIGIN` as defence in depth.
-- Protect `/admin` routes: `middleware.ts` redirects to `/admin/login` when the cookie is missing; the dashboard layout also verifies via `GET /api/auth/me`.
+- Next.js 16.5: the middleware file is called `proxy.ts` (renamed upstream). `cacheComponents`/`partialPrefetching` are deliberately OFF (all pages are client components).
+- Uploads go browser → Cloudinary directly with a signature from `POST /api/uploads/signature` (large files never pass through the Vercel proxy or Render). The API then verifies every asset via the Cloudinary Admin API (folder, kind, format, size) before saving, and deletes rejected/replaced assets.
+- Protect `/admin` routes: `proxy.ts` redirects to `/admin/login` when the cookie is missing; the dashboard layout also verifies via `GET /api/auth/me`.
 - Plan first, then implement in small steps. Do not generate the whole app at once.
 - Order: public UI with mock data → backend & models → admin dashboard → view counter & music → deploy → QA
 - Keep it simple. No overengineering, no extra features outside the scope above.
