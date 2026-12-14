@@ -33,11 +33,11 @@ export interface CategoryInput {
 }
 
 export const adminApi = {
-  login: (email: string, password: string) => api<{ email: string }>("/auth/login", { method: "POST", body: { email, password } }),
-  logout: () => api<{ ok: true }>("/auth/logout", { method: "POST" }),
-  me: () => api<{ email: string }>("/auth/me"),
+  login: (email: string, password: string) => api<{ email: string }>("/auth/login", { method: "POST", body: { email, password }, skipAuthRedirect: true }),
+  logout: () => api<{ ok: true }>("/auth/logout", { method: "POST", skipAuthRedirect: true, timeout: 8_000 }),
+  me: () => api<{ email: string }>("/auth/me", { skipAuthRedirect: true, timeout: 45_000, retries: 3 }),
   changePassword: (currentPassword: string, newPassword: string) =>
-    api<{ ok: true }>("/auth/password", { method: "PATCH", body: { currentPassword, newPassword } }),
+    api<{ ok: true }>("/auth/password", { method: "PATCH", body: { currentPassword, newPassword }, skipAuthRedirect: true }),
 
   stats: () => api<Stats>("/stats"),
 
@@ -92,14 +92,16 @@ export function kindOfFile(file: File): MediaKind | null {
   return null;
 }
 
-/** Signs with our API, then uploads the file straight to Cloudinary (with progress). */
+/** Signs with our API, then uploads the file straight to Cloudinary (with progress, timeout and cancel). */
 export async function uploadFile(
   file: File,
   purpose: UploadPurpose,
   kind: MediaKind,
   onProgress?: (pct: number) => void,
+  signal?: AbortSignal,
 ): Promise<MediaRef> {
-  const sig = await api<Signature>("/uploads/signature", { method: "POST", body: { purpose, kind } });
+  // Signing has no side effects, so it is safe to retry.
+  const sig = await api<Signature>("/uploads/signature", { method: "POST", body: { purpose, kind }, retries: 2, signal });
   if (file.size > sig.maxBytes) {
     throw new Error(`That file is too big (max ${Math.round(sig.maxBytes / 1024 / 1024)} MB).`);
   }
@@ -116,16 +118,22 @@ export async function uploadFile(
   const result = await new Promise<{ public_id: string }>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("POST", url);
-    xhr.upload.onprogress = (e) => e.lengthComputable && onProgress?.(Math.round((e.loaded / e.total) * 100));
+    xhr.timeout = 10 * 60_000; // big videos on slow phone connections
+    xhr.upload.onprogress = (e) => e.lengthComputable && onProgress?.(Math.min(99, Math.round((e.loaded / e.total) * 100)));
     xhr.onload = () => {
       let body: { public_id?: string; error?: { message?: string } } = {};
       try {
         body = JSON.parse(xhr.responseText);
       } catch {}
-      if (xhr.status >= 200 && xhr.status < 300 && body.public_id) resolve({ public_id: body.public_id });
-      else reject(new Error(body.error?.message ? `Upload failed: ${body.error.message}` : "Upload failed. Please try again."));
+      if (xhr.status >= 200 && xhr.status < 300 && body.public_id) {
+        onProgress?.(100);
+        resolve({ public_id: body.public_id });
+      } else reject(new Error(body.error?.message ? `Upload failed: ${body.error.message}` : "Upload failed. Please try again."));
     };
     xhr.onerror = () => reject(new Error("Upload failed. Check your connection and try again."));
+    xhr.ontimeout = () => reject(new Error("The upload took too long. Try a smaller file or a better connection."));
+    xhr.onabort = () => reject(new DOMException("Upload cancelled", "AbortError"));
+    signal?.addEventListener("abort", () => xhr.abort(), { once: true });
     xhr.send(form);
   });
   return { publicId: result.public_id, kind };

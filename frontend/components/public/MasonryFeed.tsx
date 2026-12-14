@@ -2,6 +2,7 @@
 
 import { useMemo, useSyncExternalStore } from "react";
 import { PostCard, aspectOf } from "./PostCard";
+import { Reveal } from "@/components/ui/motion";
 import type { Post } from "@/lib/types";
 
 const QUERY = "(min-width: 760px)";
@@ -59,7 +60,10 @@ export function MasonryFeed({ posts, onOpen, onTag }: Props) {
       {columns.map((col, i) => (
         <div key={i} className="flex min-w-0 flex-1 flex-col gap-3 sm:gap-4">
           {col.map((p) => (
-            <PostCard key={p.id} post={p} onOpen={onOpen} onTag={onTag} />
+            // stagger across columns so a row ripples in left → right
+            <Reveal key={p.id} delay={i * 90}>
+              <PostCard post={p} onOpen={onOpen} onTag={onTag} />
+            </Reveal>
           ))}
         </div>
       ))}
@@ -70,7 +74,7 @@ export function MasonryFeed({ posts, onOpen, onTag }: Props) {
 export function FeedSkeleton() {
   const heights = [[260, 150], [200, 280], [240, 180]];
   return (
-    <div className="flex gap-3 sm:gap-4" aria-hidden="true">
+    <div className="fade-in flex gap-3 sm:gap-4" aria-hidden="true">
       {heights.map((col, i) => (
         <div key={i} className={`flex flex-1 flex-col gap-3 sm:gap-4 ${i === 2 ? "hidden min-[760px]:flex" : ""}`}>
           {col.map((h, j) => (

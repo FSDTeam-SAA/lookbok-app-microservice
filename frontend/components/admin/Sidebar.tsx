@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { usePathname } from "next/navigation";
+import { Spinner } from "@/components/ui/Spinner";
 import { useAdmin } from "./AdminProviders";
 
 const NAV = [
@@ -32,8 +34,8 @@ export function Sidebar() {
               <Link
                 href={n.href}
                 aria-current={active ? "page" : undefined}
-                className={`flex min-h-11 items-center gap-2.5 rounded-lg px-3.5 py-2 text-[15px] font-semibold whitespace-nowrap ${
-                  active ? "bg-blood-700 text-white" : "text-ash hover:bg-blood-850 hover:text-ink"
+                className={`flex min-h-11 items-center gap-2.5 rounded-lg px-3.5 py-2 text-[15px] font-semibold whitespace-nowrap transition-colors duration-150 ${
+                  active ? "bg-blood-700 text-white shadow-[inset_0_1px_0_#ffffff22,0_0_14px_#e0454a33]" : "text-ash hover:bg-blood-850 hover:text-ink"
                 }`}
               >
                 <span aria-hidden="true" className="w-4 text-center">
@@ -51,6 +53,7 @@ export function Sidebar() {
 
 export function Topbar() {
   const { email, logout } = useAdmin();
+  const [leaving, setLeaving] = useState(false);
   return (
     <header className="titlebar sticky top-0 z-30 flex items-center gap-3 rounded-none border-x-0 border-t-0 px-4 py-2.5">
       <span className="font-display text-ink">†</span>
@@ -59,7 +62,16 @@ export function Topbar() {
       <a href="/" target="_blank" rel="noopener" className="adm-btn adm-btn-sm">
         View site ↗
       </a>
-      <button type="button" onClick={logout} className="adm-btn adm-btn-sm">
+      <button
+        type="button"
+        disabled={leaving}
+        onClick={() => {
+          setLeaving(true);
+          logout();
+        }}
+        className="adm-btn adm-btn-sm"
+      >
+        {leaving && <Spinner />}
         Log out
       </button>
     </header>

@@ -19,11 +19,11 @@ export function ProfileHeader({ profile }: { profile: Profile | null }) {
   // "my lookbook" → "L" (skip a leading "my")
   const initial = (profile.name.trim().replace(/^my\s+/i, "")[0] || "L").toUpperCase();
   return (
-    <section className="mt-6 px-1">
+    <section className="rise mt-6 px-1" style={{ animationDelay: "90ms" }}>
       <div className="flex items-center gap-4 sm:gap-6">
-        <div className="avatar grid size-[88px] shrink-0 place-items-center overflow-hidden sm:size-28">
+        <div className="avatar grid size-[88px] shrink-0 place-items-center overflow-hidden transition-shadow duration-300 hover:shadow-[0_0_0_1px_#8a1d22,0_0_34px_#e0454a66] sm:size-28">
           {profile.avatarUrl ? (
-            <img src={squareUrl(profile.avatarUrl, 240)} alt="" className="size-full object-cover" />
+            <img src={squareUrl(profile.avatarUrl, 240)} alt="" className="fade-in size-full object-cover" />
           ) : (
             <span className="font-display text-5xl text-ink sm:text-6xl">{initial}</span>
           )}
@@ -31,7 +31,7 @@ export function ProfileHeader({ profile }: { profile: Profile | null }) {
         <h1 className="glow-title min-w-0 break-words text-[clamp(1.25rem,6vw,2.4rem)] leading-tight">{profile.name}</h1>
       </div>
       {profile.bio && (
-        <p className="mt-5 max-w-[60ch] whitespace-pre-line text-[15px] leading-relaxed text-ash sm:text-base">
+        <p className="rise mt-5 max-w-[60ch] whitespace-pre-line text-[15px] leading-relaxed text-ash sm:text-base" style={{ animationDelay: "160ms" }}>
           {profile.bio}
         </p>
       )}

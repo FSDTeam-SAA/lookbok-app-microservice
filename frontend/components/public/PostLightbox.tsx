@@ -1,7 +1,8 @@
 /* eslint-disable @next/next/no-img-element -- Cloudinary URLs, plain <img> by design */
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useFocusTrap, useScrollLock } from "@/components/ui/motion";
 import { imageUrl, videoPoster, videoUrl } from "@/lib/cloudinary";
 import { formatCount, formatPostDate } from "@/lib/format";
 import { Tags } from "./PostCard";
@@ -15,20 +16,25 @@ interface Props {
 
 export function PostLightbox({ post, onClose, onTag }: Props) {
   const closeRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const [closing, setClosing] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+
+  useFocusTrap(panelRef);
+  useScrollLock();
+
+  // Play the exit animation, then unmount.
+  const requestClose = useCallback(() => {
+    setClosing(true);
+    setTimeout(onClose, 190);
+  }, [onClose]);
 
   useEffect(() => {
-    const previouslyFocused = document.activeElement as HTMLElement | null;
-    closeRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    closeRef.current?.focus({ preventScroll: true });
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && requestClose();
     document.addEventListener("keydown", onKey);
-    const { overflow } = document.body.style;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = overflow;
-      previouslyFocused?.focus?.();
-    };
-  }, [onClose]);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [requestClose]);
 
   const hasMedia = (post.type === "photo" || post.type === "video") && post.mediaUrl;
 
@@ -37,29 +43,36 @@ export function PostLightbox({ post, onClose, onTag }: Props) {
       role="dialog"
       aria-modal="true"
       aria-label="Post"
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/80 backdrop-blur-sm sm:items-center sm:p-6"
-      onClick={onClose}
+      className={`modal-backdrop fixed inset-0 z-50 flex items-end justify-center bg-black/80 backdrop-blur-sm sm:items-center sm:p-6 ${closing ? "is-closing" : ""}`}
+      onClick={requestClose}
     >
       <div
-        className="card relative max-h-[92dvh] w-full max-w-xl overflow-y-auto rounded-b-none sm:rounded-b-2xl"
+        ref={panelRef}
+        className="sheet-panel card relative max-h-[92dvh] w-full max-w-xl overflow-y-auto overscroll-contain rounded-b-none shadow-[0_30px_80px_#000e,0_0_0_1px_#5a1a1e] sm:rounded-b-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <button
           ref={closeRef}
           type="button"
-          onClick={onClose}
+          onClick={requestClose}
           aria-label="Close"
-          className="winbtn winbtn-close absolute right-3 top-3 z-10"
+          className="winbtn winbtn-close absolute right-3 top-3 z-10 transition-transform hover:scale-110 active:scale-95"
         >
           ×
         </button>
 
         {hasMedia && post.type === "photo" && (
-          <img
-            src={imageUrl(post.mediaUrl!, 1200)}
-            alt={post.caption || "outfit photo"}
-            className="max-h-[70dvh] w-full bg-blood-950 object-contain"
-          />
+          <div className={loaded ? "bg-blood-950" : "skeleton min-h-[45dvh]"}>
+            <img
+              src={imageUrl(post.mediaUrl!, 1200)}
+              alt={post.caption || "outfit photo"}
+              ref={(img) => {
+                if (img?.complete && img.naturalWidth) setLoaded(true);
+              }}
+              onLoad={() => setLoaded(true)}
+              className={`img-fade max-h-[70dvh] w-full object-contain ${loaded ? "is-loaded" : ""}`}
+            />
+          </div>
         )}
         {hasMedia && post.type === "video" && (
           <video

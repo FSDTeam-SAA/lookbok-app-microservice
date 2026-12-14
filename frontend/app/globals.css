@@ -282,3 +282,337 @@ button:hover > .bubble:not(.bubble-active) {
     font-size: 0.9rem;
   }
 }
+
+/* ---------- Motion & feedback (shared by public site + admin) ---------- */
+@layer components {
+  .spinner {
+    border-radius: 9999px;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    opacity: 0.9;
+    animation: spin 0.7s linear infinite;
+  }
+
+  /* entrance on page load */
+  .rise {
+    animation: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .pop {
+    animation: pop 0.55s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+  }
+  .fade-in {
+    animation: fade-in 0.4s ease both;
+  }
+  .page-in {
+    animation: page-in 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .shake {
+    animation: shake 0.4s ease;
+  }
+
+  /* scroll reveal (see components/ui/motion.tsx) */
+  .reveal {
+    opacity: 0;
+    transform: translateY(22px) scale(0.98);
+    transition:
+      opacity 0.65s ease,
+      transform 0.65s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .reveal.is-in {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* feed card hover (pointer devices only) */
+  .card-hover {
+    transition:
+      transform 0.25s cubic-bezier(0.2, 0.7, 0.2, 1),
+      box-shadow 0.25s ease,
+      border-color 0.25s ease;
+  }
+  .card-hover .card-media {
+    transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  @media (hover: hover) {
+    .card-hover:hover {
+      transform: translateY(-4px);
+      border-color: #6b1a1e;
+      box-shadow:
+        0 16px 34px #000a,
+        0 0 0 1px #8a1d2255,
+        0 0 26px #e0454a22;
+    }
+    .card-hover:hover .card-media {
+      transform: scale(1.045);
+    }
+  }
+  .card-hover:active {
+    transform: scale(0.985);
+  }
+
+  /* images fade in once decoded */
+  .img-fade {
+    opacity: 0;
+    transition: opacity 0.5s ease;
+  }
+  .img-fade.is-loaded {
+    opacity: 1;
+  }
+
+  /* bubbles: press feedback */
+  button:active > .bubble {
+    transform: scale(0.94);
+  }
+
+  /* modals */
+  .modal-backdrop {
+    animation: fade-in 0.2s ease both;
+  }
+  .modal-backdrop.is-closing {
+    animation: fade-out 0.18s ease both;
+  }
+  .modal-panel {
+    animation: modal-in 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+  }
+  .is-closing .modal-panel {
+    animation: modal-out 0.18s ease both;
+  }
+  /* lightbox: bottom sheet on phones, zoom on desktop */
+  .sheet-panel {
+    animation: sheet-in 0.38s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .is-closing .sheet-panel {
+    animation: sheet-out 0.2s ease both;
+  }
+  @media (min-width: 640px) {
+    .sheet-panel {
+      animation-name: modal-in;
+    }
+    .is-closing .sheet-panel {
+      animation-name: modal-out;
+    }
+  }
+
+  /* toasts */
+  .toast {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    max-width: 26rem;
+    overflow: hidden;
+    padding: 0.7rem 0.6rem 0.8rem 0.8rem;
+    border-radius: 0.9rem;
+    border: 1px solid #4a1a1d;
+    background: #140909ee;
+    color: var(--color-ink);
+    backdrop-filter: blur(10px);
+    box-shadow:
+      0 18px 40px #000b,
+      inset 0 1px 0 #ffffff10;
+    animation: toast-in 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+  }
+  .toast-leaving {
+    animation: toast-out 0.22s ease both;
+  }
+  .toast-icon {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 9999px;
+    font-size: 0.9rem;
+    font-weight: 800;
+  }
+  .toast-ok .toast-icon {
+    background: #1d3b24;
+    color: #9ff0b2;
+    box-shadow: 0 0 12px #3ccf6a44;
+  }
+  .toast-error {
+    border-color: #8a1d22;
+  }
+  .toast-error .toast-icon {
+    background: var(--color-blood-600);
+    color: #fff;
+    box-shadow: 0 0 12px #e0454a66;
+  }
+  .toast-info .toast-icon {
+    background: #2a2526;
+    color: var(--color-chrome);
+  }
+  .toast-action {
+    flex-shrink: 0;
+    border-radius: 0.5rem;
+    border: 1px solid var(--color-blood-500);
+    padding: 0.3rem 0.7rem;
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: var(--color-blood-300);
+  }
+  .toast-action:hover {
+    background: var(--color-blood-800);
+  }
+  .toast-close {
+    flex-shrink: 0;
+    width: 1.9rem;
+    height: 1.9rem;
+    border-radius: 0.5rem;
+    font-size: 1.2rem;
+    line-height: 1;
+    color: var(--color-ash);
+  }
+  .toast-close:hover {
+    color: var(--color-ink);
+    background: #ffffff10;
+  }
+  .toast-bar {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    height: 2px;
+    width: 100%;
+    transform-origin: left;
+    background: linear-gradient(90deg, var(--color-blood-500), var(--color-blood-300));
+    animation: toast-bar var(--toast-ms, 3500ms) linear both;
+  }
+  .toast-ok .toast-bar {
+    background: linear-gradient(90deg, #2f8a4a, #9ff0b2);
+  }
+  .toast:hover .toast-bar {
+    animation-play-state: paused;
+  }
+
+  /* reading progress */
+  .scroll-progress {
+    position: fixed;
+    inset: 0 0 auto 0;
+    z-index: 65;
+    height: 2px;
+    transform: scaleX(0);
+    transform-origin: left;
+    background: linear-gradient(90deg, #8a1d22, #e0454a 60%, #ff9a9e);
+    box-shadow: 0 0 10px #e0454a;
+    pointer-events: none;
+  }
+
+  /* back-to-top bubble */
+  .to-top {
+    opacity: 0;
+    transform: translateY(16px) scale(0.8);
+    pointer-events: none;
+    transition:
+      opacity 0.25s ease,
+      transform 0.3s cubic-bezier(0.3, 1.4, 0.5, 1);
+  }
+  .to-top.is-shown {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.95);
+  }
+}
+@keyframes modal-out {
+  to {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+}
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes sheet-out {
+  to {
+    transform: translateY(100%);
+  }
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.96);
+  }
+}
+@keyframes toast-out {
+  to {
+    opacity: 0;
+    transform: translateY(8px) scale(0.96);
+  }
+}
+@keyframes toast-bar {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+@keyframes shake {
+  20%,
+  60% {
+    transform: translateX(-6px);
+  }
+  40%,
+  80% {
+    transform: translateX(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal,
+  .img-fade {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* timers + spinners are information, not decoration — keep them running */
+  .toast-bar {
+    animation-duration: var(--toast-ms, 3500ms) !important;
+  }
+  .spinner {
+    animation-duration: 0.9s !important;
+  }
+}

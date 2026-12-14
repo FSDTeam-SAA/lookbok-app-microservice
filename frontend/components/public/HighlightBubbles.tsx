@@ -17,6 +17,7 @@ export function Bubble({
   cover,
   active,
   onClick,
+  delay,
 }: {
   label: string;
   icon: string;
@@ -25,13 +26,16 @@ export function Bubble({
   cover?: string;
   active: boolean;
   onClick: () => void;
+  /** Entrance stagger in ms (public page only). */
+  delay?: number;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className="flex w-[76px] shrink-0 flex-col items-center gap-2 sm:w-[88px]"
+      className={`flex w-[76px] shrink-0 flex-col items-center gap-2 sm:w-[88px] ${delay !== undefined ? "pop" : ""}`}
+      style={delay !== undefined ? { animationDelay: `${delay}ms` } : undefined}
     >
       <span className={`bubble size-[66px] sm:size-[76px] ${active ? "bubble-active" : ""}`}>
         <span
@@ -45,7 +49,7 @@ export function Bubble({
           )}
         </span>
       </span>
-      <span className={`max-w-full truncate text-sm font-semibold ${active ? "text-ink" : "text-ash"}`}>
+      <span className={`max-w-full truncate text-sm font-semibold transition-colors ${active ? "text-ink" : "text-ash"}`}>
         {label}
       </span>
     </button>
@@ -58,7 +62,7 @@ export function HighlightBubbles({ categories, active, dimmed, onSelect }: Props
       aria-label="Categories"
       className="no-scrollbar -mx-3 mt-6 flex gap-2 overflow-x-auto px-3 pb-3 pt-2 sm:gap-4"
     >
-      <Bubble label="all" icon="†" from="#c0353b" to="#3a0e11" active={!dimmed && active === ""} onClick={() => onSelect("")} />
+      <Bubble label="all" icon="†" from="#c0353b" to="#3a0e11" active={!dimmed && active === ""} onClick={() => onSelect("")} delay={150} />
       {categories === null
         ? Array.from({ length: 4 }, (_, i) => (
             <div key={i} className="flex w-[76px] shrink-0 flex-col items-center gap-2 sm:w-[88px]">
@@ -66,7 +70,7 @@ export function HighlightBubbles({ categories, active, dimmed, onSelect }: Props
               <div className="skeleton h-3 w-12 rounded" />
             </div>
           ))
-        : categories.map((c) => (
+        : categories.map((c, i) => (
             <Bubble
               key={c.id}
               label={c.name}
@@ -76,6 +80,7 @@ export function HighlightBubbles({ categories, active, dimmed, onSelect }: Props
               cover={c.coverImageUrl}
               active={!dimmed && active === c.slug}
               onClick={() => onSelect(c.slug)}
+              delay={210 + i * 60}
             />
           ))}
     </nav>

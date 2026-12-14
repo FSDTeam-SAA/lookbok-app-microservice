@@ -3,7 +3,12 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { adminApi } from "@/lib/admin-api";
-import { ApiError } from "@/lib/api";
+import { ApiError, onUnauthorized } from "@/lib/api";
+import { Spinner } from "@/components/ui/Spinner";
+import { useToast } from "@/components/ui/Toast";
+
+export { ToastProvider, useToast } from "@/components/ui/Toast";
+export { ConfirmProvider, useConfirm } from "@/components/ui/Confirm";
 
 // ---------- auth ----------
 const AuthContext = createContext<{ email: string; logout: () => Promise<void> }>({
@@ -12,12 +17,17 @@ const AuthContext = createContext<{ email: string; logout: () => Promise<void> }
 });
 export const useAdmin = () => useContext(AuthContext);
 
-/** Verifies the session with the API; anything but a valid session → /admin/login. */
+/**
+ * Verifies the session with the API; anything but a valid session → /admin/login.
+ * Also catches a session that expires later (any 401 from the API) and sends the owner back to log in.
+ */
 export function AuthGuard({ children }: { children: React.ReactNode }) {
   const router = useRouter();
+  const toast = useToast();
   const [email, setEmail] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const redirecting = useRef(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -34,7 +44,19 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
     };
   }, [router, attempt]);
 
+  useEffect(
+    () =>
+      onUnauthorized(() => {
+        if (redirecting.current) return;
+        redirecting.current = true;
+        toast("Your session has ended. Please log in again.", "info", { id: "session" });
+        router.replace("/admin/login");
+      }),
+    [router, toast],
+  );
+
   const logout = useCallback(async () => {
+    redirecting.current = true;
     await adminApi.logout().catch(() => {});
     router.replace("/admin/login");
   }, [router]);
@@ -42,11 +64,15 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
   if (error) {
     return (
       <div className="grid min-h-dvh place-items-center p-6 text-center">
-        <div>
-          <p className="text-ash">{error}</p>
+        <div className="fade-in adm-panel max-w-sm p-6">
+          <p className="text-3xl" aria-hidden="true">
+            ☁
+          </p>
+          <p className="mt-2 font-semibold">Couldn&rsquo;t open the dashboard</p>
+          <p className="mt-1 text-[15px] text-ash">{error}</p>
           <button
             type="button"
-            className="adm-btn mt-4"
+            className="adm-btn adm-btn-primary mt-5"
             onClick={() => {
               setError(null);
               setAttempt((n) => n + 1);
@@ -59,111 +85,16 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
     );
   }
   if (!email) {
-    return <div className="grid min-h-dvh place-items-center text-ash">Loading…</div>;
+    return (
+      <div className="grid min-h-dvh place-items-center text-ash" role="status">
+        <div className="fade-in flex flex-col items-center gap-4">
+          <span className="font-display text-4xl text-blood-400 drop-shadow-[0_0_14px_#e0454a88]">†</span>
+          <span className="flex items-center gap-2.5 text-[15px]">
+            <Spinner /> Opening your dashboard…
+          </span>
+        </div>
+      </div>
+    );
   }
   return <AuthContext.Provider value={{ email, logout }}>{children}</AuthContext.Provider>;
-}
-
-// ---------- toasts ----------
-interface Toast {
-  id: number;
-  text: string;
-  tone: "ok" | "error";
-}
-const ToastContext = createContext<(text: string, tone?: Toast["tone"]) => void>(() => {});
-export const useToast = () => useContext(ToastContext);
-
-export function ToastProvider({ children }: { children: React.ReactNode }) {
-  const [toasts, setToasts] = useState<Toast[]>([]);
-  const nextId = useRef(1);
-  const push = useCallback((text: string, tone: Toast["tone"] = "ok") => {
-    const id = nextId.current++;
-    setToasts((t) => [...t, { id, text, tone }]);
-    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), tone === "error" ? 6000 : 3000);
-  }, []);
-  return (
-    <ToastContext.Provider value={push}>
-      {children}
-      <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-4 z-[60] flex flex-col items-center gap-2 px-4">
-        {toasts.map((t) => (
-          <div
-            key={t.id}
-            role={t.tone === "error" ? "alert" : "status"}
-            className={`pointer-events-auto max-w-md rounded-xl border px-4 py-3 text-[15px] font-semibold shadow-xl ${
-              t.tone === "error" ? "border-blood-400 bg-blood-800 text-white" : "border-[#2f6b3a] bg-[#0f2414] text-[#c9f5d2]"
-            }`}
-          >
-            {t.tone === "error" ? "⚠ " : "✓ "}
-            {t.text}
-          </div>
-        ))}
-      </div>
-    </ToastContext.Provider>
-  );
-}
-
-// ---------- confirm dialog ----------
-interface ConfirmOptions {
-  title: string;
-  message?: string;
-  confirmLabel?: string;
-}
-const ConfirmContext = createContext<(o: ConfirmOptions) => Promise<boolean>>(async () => false);
-export const useConfirm = () => useContext(ConfirmContext);
-
-export function ConfirmProvider({ children }: { children: React.ReactNode }) {
-  const [state, setState] = useState<(ConfirmOptions & { resolve: (v: boolean) => void }) | null>(null);
-  const cancelRef = useRef<HTMLButtonElement>(null);
-
-  const confirm = useCallback(
-    (o: ConfirmOptions) => new Promise<boolean>((resolve) => setState({ ...o, resolve })),
-    [],
-  );
-  const close = (v: boolean) => {
-    state?.resolve(v);
-    setState(null);
-  };
-
-  useEffect(() => {
-    if (!state) return;
-    cancelRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        state.resolve(false);
-        setState(null);
-      }
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [state]);
-
-  return (
-    <ConfirmContext.Provider value={confirm}>
-      {children}
-      {state && (
-        <div className="fixed inset-0 z-[70] grid place-items-center bg-black/75 p-4" onClick={() => close(false)}>
-          <div
-            role="alertdialog"
-            aria-modal="true"
-            aria-labelledby="confirm-title"
-            className="adm-panel w-full max-w-sm p-5"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h2 id="confirm-title" className="text-lg font-bold">
-              {state.title}
-            </h2>
-            {state.message && <p className="mt-2 text-ash">{state.message}</p>}
-            <div className="mt-5 flex justify-end gap-2">
-              <button ref={cancelRef} type="button" className="adm-btn" onClick={() => close(false)}>
-                Cancel
-              </button>
-              <button type="button" className="adm-btn adm-btn-primary" onClick={() => close(true)}>
-                {state.confirmLabel ?? "Delete"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-    </ConfirmContext.Provider>
-  );
 }

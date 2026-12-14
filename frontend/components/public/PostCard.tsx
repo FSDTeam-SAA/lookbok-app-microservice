@@ -44,7 +44,7 @@ export function Tags({ tags, onTag }: { tags: string[]; onTag: (t: string) => vo
             e.stopPropagation();
             onTag(t);
           }}
-          className="text-[15px] font-bold text-blood-400 hover:text-blood-300 hover:underline"
+          className="text-[15px] font-bold text-blood-400 transition-colors hover:text-blood-300 hover:underline"
         >
           #{t}
         </button>
@@ -85,7 +85,7 @@ function FeedVideo({ post }: { post: Post }) {
       ref={ref}
       src={videoUrl(post.mediaUrl!, 640)}
       poster={videoPoster(post.mediaUrl!, 640) || undefined}
-      className="absolute inset-0 size-full object-cover"
+      className="card-media absolute inset-0 size-full object-cover"
       muted
       loop
       playsInline
@@ -98,6 +98,7 @@ function FeedVideo({ post }: { post: Post }) {
 
 function Media({ post }: { post: Post }) {
   const [failed, setFailed] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   const showPlaceholder = !post.mediaUrl || failed;
   return (
     <div
@@ -113,8 +114,13 @@ function Media({ post }: { post: Post }) {
           alt={post.caption || "outfit photo"}
           loading="lazy"
           decoding="async"
+          ref={(img) => {
+            // already in the browser cache → no load event; show immediately
+            if (img?.complete && img.naturalWidth) setLoaded(true);
+          }}
+          onLoad={() => setLoaded(true)}
           onError={() => setFailed(true)}
-          className="absolute inset-0 size-full object-cover"
+          className={`card-media img-fade absolute inset-0 size-full object-cover ${loaded ? "is-loaded" : ""}`}
         />
       )}
       {!showPlaceholder && post.type === "video" && (
@@ -144,7 +150,7 @@ export function PostCard({ post, onOpen, onTag }: CardProps) {
 
   if (post.type === "quote") {
     return (
-      <article {...common} className="card quote-card cursor-pointer px-5 pb-5 pt-7">
+      <article {...common} className="card card-hover quote-card cursor-pointer px-5 pb-5 pt-7">
         <blockquote className="font-display text-xl leading-snug text-ink sm:text-[1.35rem]">
           “{post.caption}”
         </blockquote>
@@ -156,7 +162,7 @@ export function PostCard({ post, onOpen, onTag }: CardProps) {
 
   if (post.type === "text") {
     return (
-      <article {...common} className="card cursor-pointer px-5 py-5">
+      <article {...common} className="card card-hover cursor-pointer px-5 py-5">
         <p className="whitespace-pre-line text-[17px] leading-relaxed text-ink">{post.caption}</p>
         <Meta post={post} onTag={onTag} />
       </article>
@@ -164,7 +170,7 @@ export function PostCard({ post, onOpen, onTag }: CardProps) {
   }
 
   return (
-    <article {...common} className="card cursor-pointer">
+    <article {...common} className="card card-hover cursor-pointer">
       <Media post={post} />
       <div className="px-4 pb-4 pt-3.5 sm:px-5">
         {post.caption && <p className="text-[17px] leading-snug text-ink">{post.caption}</p>}

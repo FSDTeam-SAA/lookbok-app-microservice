@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { getSite, trackVisit } from "@/lib/public-api";
+import { errorMessage } from "@/lib/api";
 import { firstTimeThisSession } from "@/lib/session";
 import type { SiteData } from "@/lib/types";
 
@@ -24,7 +25,8 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let cancelled = false;
-    getSite()
+    const ctrl = new AbortController();
+    getSite(ctrl.signal)
       .then(async (data) => {
         if (cancelled) return;
         setSite(data);
@@ -35,11 +37,12 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
           if (!cancelled && total !== null) setSite((s) => (s ? { ...s, totalVisits: total } : s));
         }
       })
-      .catch(() => {
-        if (!cancelled) setError("couldn't load the lookbook. please try again.");
+      .catch((err) => {
+        if (!cancelled) setError(errorMessage(err));
       });
     return () => {
       cancelled = true;
+      ctrl.abort();
     };
   }, [attempt]);
 

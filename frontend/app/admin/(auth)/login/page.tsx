@@ -4,6 +4,9 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { adminApi } from "@/lib/admin-api";
+import { errorMessage } from "@/lib/api";
+import { PasswordInput } from "@/components/admin/PasswordInput";
+import { Spinner } from "@/components/ui/Spinner";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -11,6 +14,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [fails, setFails] = useState(0);
 
   // Already logged in? Go straight to the dashboard.
   useEffect(() => {
@@ -28,7 +32,8 @@ export default function LoginPage() {
       await adminApi.login(email, password);
       router.replace("/admin");
     } catch (err) {
-      setError((err as Error).message);
+      setError(errorMessage(err));
+      setFails((n) => n + 1);
       setBusy(false);
     }
   };
@@ -36,11 +41,11 @@ export default function LoginPage() {
   return (
     <main className="grid min-h-dvh place-items-center px-4 py-10">
       <div className="w-full max-w-sm">
-        <div className="titlebar mb-6 flex items-center gap-3 rounded-2xl px-4 py-2.5">
+        <div className="rise titlebar mb-6 flex items-center gap-3 rounded-2xl px-4 py-2.5">
           <span className="font-display text-ink">†</span>
           <span className="font-display text-[15px] text-ink">lookbook admin</span>
         </div>
-        <form onSubmit={submit} className="adm-panel space-y-4 p-5" noValidate>
+        <form onSubmit={submit} className="rise adm-panel space-y-4 p-5 shadow-[0_24px_60px_#0009]" style={{ animationDelay: "80ms" }} noValidate>
           <h1 className="glow-title text-2xl">log in</h1>
           <div>
             <label htmlFor="email" className="adm-label">
@@ -60,22 +65,15 @@ export default function LoginPage() {
             <label htmlFor="password" className="adm-label">
               Password
             </label>
-            <input
-              id="password"
-              type="password"
-              autoComplete="current-password"
-              required
-              className="adm-input"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
+            <PasswordInput id="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
           </div>
           {error && (
-            <p role="alert" className="rounded-lg border border-blood-500 bg-blood-850 px-3 py-2 text-[15px] text-white">
+            <p key={fails} role="alert" className="shake rounded-lg border border-blood-500 bg-blood-850 px-3 py-2 text-[15px] text-white">
               {error}
             </p>
           )}
           <button type="submit" disabled={busy || !email || !password} className="adm-btn adm-btn-primary w-full">
+            {busy && <Spinner />}
             {busy ? "Logging in…" : "Log in"}
           </button>
         </form>

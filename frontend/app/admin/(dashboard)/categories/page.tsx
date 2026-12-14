@@ -5,6 +5,10 @@ import { adminApi, type CategoryInput } from "@/lib/admin-api";
 import { Bubble } from "@/components/public/HighlightBubbles";
 import { MediaUpload } from "@/components/admin/MediaUpload";
 import { useConfirm, useToast } from "@/components/admin/AdminProviders";
+import { ErrorPanel } from "@/components/admin/ErrorPanel";
+import { SkeletonRows } from "@/components/ui/Skeleton";
+import { Spinner } from "@/components/ui/Spinner";
+import { errorMessage } from "@/lib/api";
 import type { Category } from "@/lib/types";
 
 const ICONS = ["☾", "❦", "✧", "❄", "✦", "†", "♡", "☆", "✿", "❀", "♛", "☁", "✂", "♪", "❖", "✝"];
@@ -46,13 +50,13 @@ function CategoryEditor({ initial, onSaved, onCancel }: EditorProps) {
       toast(initial ? "Bubble saved" : "Bubble added");
       onSaved(saved);
     } catch (err) {
-      setError((err as Error).message);
+      setError(errorMessage(err));
       setSaving(false);
     }
   };
 
   return (
-    <form onSubmit={save} className="adm-panel space-y-5 p-4" noValidate>
+    <form onSubmit={save} className="fade-in adm-panel space-y-5 p-4" noValidate>
       <div className="flex items-start gap-5">
         <div inert className="pt-1">
           <Bubble label={name || "name"} icon={icon} from={from} to={to} cover={coverPreview} active={false} onClick={() => {}} />
@@ -123,12 +127,13 @@ function CategoryEditor({ initial, onSaved, onCancel }: EditorProps) {
       </fieldset>
 
       {error && (
-        <p role="alert" className="rounded-lg border border-blood-500 bg-blood-850 px-3 py-2 text-[15px] text-white">
+        <p key={error} role="alert" className="shake rounded-lg border border-blood-500 bg-blood-850 px-3 py-2 text-[15px] text-white">
           {error}
         </p>
       )}
       <div className="flex gap-2">
         <button type="submit" className="adm-btn adm-btn-primary" disabled={saving || uploading}>
+          {(saving || uploading) && <Spinner />}
           {uploading ? "Wait for upload…" : saving ? "Saving…" : initial ? "Save bubble" : "Add bubble"}
         </button>
         <button type="button" className="adm-btn" onClick={onCancel} disabled={saving}>
@@ -146,11 +151,19 @@ export default function CategoriesPage() {
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [editing, setEditing] = useState<string | "new" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const [moving, setMoving] = useState(false);
 
   useEffect(() => {
-    adminApi.categories().then(setCats).catch((e) => setError(e.message));
+    adminApi
+      .categories()
+      .then((c) => {
+        setCats(c);
+        setError(null);
+      })
+      .catch((e) => setError(errorMessage(e)));
     adminApi.categoryCounts().then(setCounts).catch(() => {});
-  }, []);
+  }, [attempt]);
 
   const move = async (index: number, dir: -1 | 1) => {
     if (!cats) return;
@@ -159,11 +172,15 @@ export default function CategoriesPage() {
     if (j < 0 || j >= next.length) return;
     [next[index], next[j]] = [next[j], next[index]];
     setCats(next);
+    setMoving(true);
     try {
       setCats(await adminApi.reorderCategories(next.map((c) => c.id)));
+      toast("Order saved", "ok", { id: "reorder", duration: 1800 });
     } catch (e) {
-      toast((e as Error).message, "error");
+      toast(errorMessage(e), "error");
       adminApi.categories().then(setCats).catch(() => {});
+    } finally {
+      setMoving(false);
     }
   };
 
@@ -175,15 +192,13 @@ export default function CategoriesPage() {
         n > 0
           ? `${n} post${n === 1 ? "" : "s"} will be uncategorised. They stay on your lookbook and still show under "all".`
           : "No posts are in this bubble.",
+      confirmLabel: "Delete bubble",
+      busyLabel: "Deleting…",
+      action: () => adminApi.deleteCategory(c.id),
     });
     if (!ok) return;
-    try {
-      await adminApi.deleteCategory(c.id);
-      setCats((prev) => prev?.filter((x) => x.id !== c.id) ?? prev);
-      toast("Bubble deleted");
-    } catch (e) {
-      toast((e as Error).message, "error");
-    }
+    setCats((prev) => prev?.filter((x) => x.id !== c.id) ?? prev);
+    toast(n > 0 ? `Bubble deleted — ${n} post${n === 1 ? "" : "s"} moved to "all"` : "Bubble deleted");
   };
 
   const onSaved = (saved: Category) => {
@@ -209,8 +224,8 @@ export default function CategoriesPage() {
       </p>
 
       {editing === "new" && <CategoryEditor onSaved={onSaved} onCancel={() => setEditing(null)} />}
-      {error && <p className="text-[#ff8a8e]">{error}</p>}
-      {!cats && !error && <p className="text-ash">Loading…</p>}
+      {error && <ErrorPanel message={error} onRetry={() => setAttempt((n) => n + 1)} />}
+      {!cats && !error && <SkeletonRows rows={4} />}
       {cats?.length === 0 && editing !== "new" && <p className="adm-panel p-5 text-ash">No bubbles yet — only &ldquo;all&rdquo; is shown.</p>}
 
       <ul className="space-y-2">
@@ -220,16 +235,16 @@ export default function CategoriesPage() {
               <CategoryEditor initial={c} onSaved={onSaved} onCancel={() => setEditing(null)} />
             </li>
           ) : (
-            <li key={c.id} className="adm-panel flex items-center gap-3 p-3">
+            <li key={c.id} className="fade-in adm-panel flex items-center gap-3 p-3 transition-colors hover:border-[#5a1a1e]" style={{ animationDelay: `${i * 40}ms` }}>
               <div className="flex flex-col gap-1">
-                <button type="button" className="adm-btn adm-btn-sm !min-h-8 !px-2.5" onClick={() => move(i, -1)} disabled={i === 0} aria-label={`Move ${c.name} up`}>
+                <button type="button" className="adm-btn adm-btn-sm !min-h-8 !px-2.5" onClick={() => move(i, -1)} disabled={moving || i === 0} aria-label={`Move ${c.name} up`}>
                   ↑
                 </button>
                 <button
                   type="button"
                   className="adm-btn adm-btn-sm !min-h-8 !px-2.5"
                   onClick={() => move(i, 1)}
-                  disabled={i === cats.length - 1}
+                  disabled={moving || i === cats.length - 1}
                   aria-label={`Move ${c.name} down`}
                 >
                   ↓

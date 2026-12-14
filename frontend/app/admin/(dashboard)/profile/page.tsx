@@ -4,6 +4,11 @@ import { useEffect, useState } from "react";
 import { adminApi } from "@/lib/admin-api";
 import { MediaUpload } from "@/components/admin/MediaUpload";
 import { useToast } from "@/components/admin/AdminProviders";
+import { ErrorPanel } from "@/components/admin/ErrorPanel";
+import { PasswordInput } from "@/components/admin/PasswordInput";
+import { SkeletonBlock } from "@/components/ui/Skeleton";
+import { Spinner } from "@/components/ui/Spinner";
+import { errorMessage } from "@/lib/api";
 import type { Profile } from "@/lib/types";
 
 function ProfileForm({ profile }: { profile: Profile }) {
@@ -25,14 +30,14 @@ function ProfileForm({ profile }: { profile: Profile }) {
       setAvatar(undefined);
       toast("Profile saved");
     } catch (err) {
-      setError((err as Error).message);
+      setError(errorMessage(err));
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <form onSubmit={save} className="adm-panel space-y-5 p-4 sm:p-5" noValidate>
+    <form onSubmit={save} className="fade-in adm-panel space-y-5 p-4 sm:p-5" noValidate>
       <h2 className="text-lg font-bold">Profile</h2>
       <MediaUpload
         label="Profile picture"
@@ -61,11 +66,12 @@ function ProfileForm({ profile }: { profile: Profile }) {
         <p className="adm-hint">{bio.length}/300</p>
       </div>
       {error && (
-        <p role="alert" className="rounded-lg border border-blood-500 bg-blood-850 px-3 py-2 text-[15px] text-white">
+        <p key={error} role="alert" className="shake rounded-lg border border-blood-500 bg-blood-850 px-3 py-2 text-[15px] text-white">
           {error}
         </p>
       )}
       <button type="submit" className="adm-btn adm-btn-primary" disabled={saving || uploading}>
+        {(saving || uploading) && <Spinner />}
         {uploading ? "Wait for upload…" : saving ? "Saving…" : "Save profile"}
       </button>
     </form>
@@ -93,42 +99,43 @@ function PasswordForm() {
       setRepeat("");
       toast("Password changed. Other devices have been logged out.");
     } catch (err) {
-      setError((err as Error).message);
+      setError(errorMessage(err));
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <form onSubmit={save} className="adm-panel space-y-4 p-4 sm:p-5" noValidate>
+    <form onSubmit={save} className="fade-in adm-panel space-y-4 p-4 sm:p-5" noValidate>
       <h2 className="text-lg font-bold">Change password</h2>
       <div>
         <label htmlFor="pw-current" className="adm-label">
           Current password
         </label>
-        <input id="pw-current" type="password" autoComplete="current-password" className="adm-input" value={current} onChange={(e) => setCurrent(e.target.value)} />
+        <PasswordInput id="pw-current" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} />
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="pw-new" className="adm-label">
             New password
           </label>
-          <input id="pw-new" type="password" autoComplete="new-password" className="adm-input" value={next} onChange={(e) => setNext(e.target.value)} />
+          <PasswordInput id="pw-new" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />
           <p className="adm-hint">At least 8 characters.</p>
         </div>
         <div>
           <label htmlFor="pw-repeat" className="adm-label">
             Repeat new password
           </label>
-          <input id="pw-repeat" type="password" autoComplete="new-password" className="adm-input" value={repeat} onChange={(e) => setRepeat(e.target.value)} />
+          <PasswordInput id="pw-repeat" autoComplete="new-password" value={repeat} onChange={(e) => setRepeat(e.target.value)} />
         </div>
       </div>
       {error && (
-        <p role="alert" className="rounded-lg border border-blood-500 bg-blood-850 px-3 py-2 text-[15px] text-white">
+        <p key={error} role="alert" className="shake rounded-lg border border-blood-500 bg-blood-850 px-3 py-2 text-[15px] text-white">
           {error}
         </p>
       )}
       <button type="submit" className="adm-btn adm-btn-primary" disabled={saving || !current || !next || !repeat}>
+        {saving && <Spinner />}
         {saving ? "Saving…" : "Change password"}
       </button>
     </form>
@@ -138,16 +145,23 @@ function PasswordForm() {
 export default function ProfilePage() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    adminApi.profile().then(setProfile).catch((e) => setError(e.message));
-  }, []);
+    adminApi
+      .profile()
+      .then((p) => {
+        setProfile(p);
+        setError(null);
+      })
+      .catch((e) => setError(errorMessage(e)));
+  }, [attempt]);
 
   return (
     <div className="max-w-3xl space-y-5">
       <h1 className="glow-title text-2xl">profile</h1>
-      {error && <p className="text-[#ff8a8e]">{error}</p>}
-      {!profile && !error && <p className="text-ash">Loading…</p>}
+      {error && <ErrorPanel message={error} onRetry={() => setAttempt((n) => n + 1)} />}
+      {!profile && !error && <SkeletonBlock className="h-96" />}
       {profile && <ProfileForm profile={profile} />}
       <PasswordForm />
     </div>

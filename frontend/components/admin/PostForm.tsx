@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { adminApi, type MediaRef, type PostInput } from "@/lib/admin-api";
+import { errorMessage } from "@/lib/api";
+import { Spinner } from "@/components/ui/Spinner";
 import { parseTags } from "@/lib/format";
 import { MediaUpload } from "./MediaUpload";
 import { useConfirm, useToast } from "./AdminProviders";
@@ -42,6 +44,12 @@ export function PostForm({ post }: { post?: Post }) {
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const errorRef = useRef<HTMLParagraphElement>(null);
+
+  // Bring any form error into view (the button is at the bottom of a long form on phones).
+  useEffect(() => {
+    if (error) errorRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [error]);
 
   useEffect(() => {
     adminApi.categories().then(setCategories).catch(() => {});
@@ -83,22 +91,23 @@ export function PostForm({ post }: { post?: Post }) {
       }
       router.push("/admin/posts");
     } catch (err) {
-      setError((err as Error).message);
+      setError(errorMessage(err));
       setSaving(false);
     }
   };
 
   const remove = async () => {
     if (!post) return;
-    const ok = await confirm({ title: "Delete this post?", message: "It will disappear from your lookbook. This can't be undone." });
+    const ok = await confirm({
+      title: "Delete this post?",
+      message: "It will disappear from your lookbook. This can't be undone.",
+      confirmLabel: "Delete post",
+      busyLabel: "Deleting…",
+      action: () => adminApi.deletePost(post.id),
+    });
     if (!ok) return;
-    try {
-      await adminApi.deletePost(post.id);
-      toast("Post deleted");
-      router.push("/admin/posts");
-    } catch (err) {
-      toast((err as Error).message, "error");
-    }
+    toast("Post deleted");
+    router.push("/admin/posts");
   };
 
   return (
@@ -110,7 +119,7 @@ export function PostForm({ post }: { post?: Post }) {
           {TYPES.map((t) => (
             <label
               key={t.value}
-              className={`flex cursor-pointer flex-col items-center gap-1 rounded-xl border p-3 text-center ${
+              className={`flex cursor-pointer flex-col items-center gap-1 rounded-xl border p-3 text-center transition-colors duration-150 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-blood-400 ${
                 type === t.value ? "border-blood-400 bg-blood-800 text-white" : "border-[#4a1a1d] bg-[#160909] text-ash hover:text-ink"
               }`}
             >
@@ -212,14 +221,15 @@ export function PostForm({ post }: { post?: Post }) {
       </div>
 
       {error && (
-        <p role="alert" className="rounded-lg border border-blood-500 bg-blood-850 px-3 py-2 text-[15px] text-white">
+        <p ref={errorRef} key={error} role="alert" className="shake rounded-lg border border-blood-500 bg-blood-850 px-3 py-2 text-[15px] text-white">
           {error}
         </p>
       )}
 
       <div className="flex flex-wrap items-center gap-3 border-t border-[#3a1215] pt-5">
         <button type="submit" className="adm-btn adm-btn-primary" disabled={saving || uploading}>
-          {uploading ? "Wait for upload…" : saving ? "Saving…" : post ? "Save changes" : "Publish post"}
+          {(saving || uploading) && <Spinner />}
+          {uploading ? "Wait for upload…" : saving ? (post ? "Saving…" : "Publishing…") : post ? "Save changes" : "Publish post"}
         </button>
         <button type="button" className="adm-btn" onClick={() => router.push("/admin/posts")} disabled={saving}>
           Cancel
