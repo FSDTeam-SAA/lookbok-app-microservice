@@ -42,6 +42,10 @@ Never commit `.env` files (they are git-ignored). All secrets go into the Render
 3. Nothing else to configure — uploads are signed by the API (no upload preset needed).
 
 ## 3. Render (backend API)
+> **Shortcut:** Render → **New → Blueprint** → pick this repo. It reads `render.yaml` (root dir, build/start
+> commands, health check, NODE_ENV, a generated `JWT_SECRET`) and only asks for `MONGODB_URI`, `CLIENT_ORIGIN`
+> and the three Cloudinary keys. Or set it up by hand:
+
 1. https://render.com → **New → Web Service** → connect the GitHub repo → branch `main`.
 2. Settings:
    - **Root Directory:** `backend`  ← Render only sees this folder, and only redeploys when files in it change

@@ -13,9 +13,14 @@ const grotesk = Space_Grotesk({
   subsets: ["latin"],
 });
 
+const description = "black lace, cold chrome and quiet colours. no likes, no comments, just looks.";
+
 export const metadata: Metadata = {
   title: "my lookbook",
-  description: "black lace, cold chrome and quiet colours. no likes, no comments, just looks.",
+  description,
+  applicationName: "my lookbook",
+  openGraph: { type: "website", title: "my lookbook", description },
+  twitter: { card: "summary", title: "my lookbook", description },
 };
 
 export const viewport: Viewport = {

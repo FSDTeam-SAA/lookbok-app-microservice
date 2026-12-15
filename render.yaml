@@ -1,0 +1,35 @@
+# Render Blueprint for the backend API (Render → New → Blueprint → pick this repo).
+# Secrets marked `sync: false` are asked for once in the Render dashboard; they are never stored in git.
+services:
+  - type: web
+    name: lookbook-api
+    runtime: node
+    plan: free
+    rootDir: backend
+    branch: main
+    # --include=dev: TypeScript is a devDependency and npm skips those when NODE_ENV=production
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      - key: CLOUDINARY_FOLDER
+        value: lookbook
+      - key: JWT_SECRET
+        generateValue: true # Render creates a strong random secret
+      - key: MONGODB_URI
+        sync: false
+      - key: CLIENT_ORIGIN
+        sync: false # the Vercel URL, e.g. https://lookbook-xyz.vercel.app (no trailing slash)
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
