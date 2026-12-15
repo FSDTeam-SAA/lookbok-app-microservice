@@ -45,7 +45,10 @@ export function Bubble({
           {cover ? (
             <img src={squareUrl(cover, 180)} alt="" className="absolute inset-0 size-full object-cover" />
           ) : (
-            <span aria-hidden="true" className="drop-shadow-[0_1px_2px_#000a]">{icon}</span>
+            <span aria-hidden="true" className="bubble-icon drop-shadow-[0_1px_2px_#000a]">
+              {/* U+FE0E: draw ❄ ♡ ☆ … as text glyphs, not colour emoji (iOS) */}
+              {`${icon}\uFE0E`}
+            </span>
           )}
         </span>
       </span>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { adminApi } from "@/lib/admin-api";
@@ -8,10 +8,13 @@ import { errorMessage } from "@/lib/api";
 import { PasswordInput } from "@/components/admin/PasswordInput";
 import { Spinner } from "@/components/ui/Spinner";
 
+const noop = () => () => {};
+/** false during SSR + hydration, true once React is running in the browser. */
+const useHydrated = () => useSyncExternalStore(noop, () => true, () => false);
+
 export default function LoginPage() {
+  const hydrated = useHydrated();
   const router = useRouter();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [fails, setFails] = useState(0);
@@ -24,12 +27,22 @@ export default function LoginPage() {
       .catch(() => {});
   }, [router]);
 
-  const submit = async (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    // Uncontrolled fields, read from the form: values typed or autofilled before React hydrates
+    // (or autofill that fires no input events, e.g. iOS Keychain) are never lost.
+    const form = new FormData(e.currentTarget);
+    const emailValue = String(form.get("email") ?? "").trim();
+    const passwordValue = String(form.get("password") ?? "");
+    if (!emailValue || !passwordValue) {
+      setError("Please enter your email and password.");
+      setFails((n) => n + 1);
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
-      await adminApi.login(email, password);
+      await adminApi.login(emailValue, passwordValue);
       router.replace("/admin");
     } catch (err) {
       setError(errorMessage(err));
@@ -45,7 +58,7 @@ export default function LoginPage() {
           <span className="font-display text-ink">†</span>
           <span className="font-display text-[15px] text-ink">lookbook admin</span>
         </div>
-        <form onSubmit={submit} className="rise adm-panel space-y-4 p-5 shadow-[0_24px_60px_#0009]" style={{ animationDelay: "80ms" }} noValidate>
+        <form method="post" onSubmit={submit} className="rise adm-panel space-y-4 p-5 shadow-[0_24px_60px_#0009]" style={{ animationDelay: "80ms" }} noValidate>
           <h1 className="glow-title text-2xl">log in</h1>
           <div>
             <label htmlFor="email" className="adm-label">
@@ -53,28 +66,27 @@ export default function LoginPage() {
             </label>
             <input
               id="email"
+              name="email"
               type="email"
               autoComplete="username"
               required
               className="adm-input"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
             />
           </div>
           <div>
             <label htmlFor="password" className="adm-label">
               Password
             </label>
-            <PasswordInput id="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+            <PasswordInput id="password" name="password" autoComplete="current-password" required />
           </div>
           {error && (
             <p key={fails} role="alert" className="shake rounded-lg border border-blood-500 bg-blood-850 px-3 py-2 text-[15px] text-white">
               {error}
             </p>
           )}
-          <button type="submit" disabled={busy || !email || !password} className="adm-btn adm-btn-primary w-full">
+          <button type="submit" disabled={busy || !hydrated} className="adm-btn adm-btn-primary w-full">
             {busy && <Spinner />}
-            {busy ? "Logging in…" : "Log in"}
+            {!hydrated ? "Loading…" : busy ? "Logging in…" : "Log in"}
           </button>
         </form>
         <p className="mt-4 text-center text-sm text-ash-dim">

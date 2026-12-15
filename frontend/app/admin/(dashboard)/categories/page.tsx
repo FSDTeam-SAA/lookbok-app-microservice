@@ -95,9 +95,9 @@ function CategoryEditor({ initial, onSaved, onCancel }: EditorProps) {
               type="button"
               aria-pressed={icon === i}
               onClick={() => setIcon(i)}
-              className={`grid size-11 place-items-center rounded-lg border text-xl ${icon === i ? "border-blood-400 bg-blood-800" : "border-[#4a1a1d] bg-[#160909]"}`}
+              className={`bubble-icon grid size-11 place-items-center rounded-lg border text-xl transition-colors ${icon === i ? "border-blood-400 bg-blood-800" : "border-[#4a1a1d] bg-[#160909] hover:border-blood-600"}`}
             >
-              {i}
+              {`${i}︎`}
             </button>
           ))}
         </div>
@@ -237,12 +237,12 @@ export default function CategoriesPage() {
           ) : (
             <li key={c.id} className="fade-in adm-panel flex items-center gap-3 p-3 transition-colors hover:border-[#5a1a1e]" style={{ animationDelay: `${i * 40}ms` }}>
               <div className="flex flex-col gap-1">
-                <button type="button" className="adm-btn adm-btn-sm !min-h-8 !px-2.5" onClick={() => move(i, -1)} disabled={moving || i === 0} aria-label={`Move ${c.name} up`}>
+                <button type="button" className="adm-btn adm-btn-sm min-h-8! px-2.5!" onClick={() => move(i, -1)} disabled={moving || i === 0} aria-label={`Move ${c.name} up`}>
                   ↑
                 </button>
                 <button
                   type="button"
-                  className="adm-btn adm-btn-sm !min-h-8 !px-2.5"
+                  className="adm-btn adm-btn-sm min-h-8! px-2.5!"
                   onClick={() => move(i, 1)}
                   disabled={moving || i === cats.length - 1}
                   aria-label={`Move ${c.name} down`}

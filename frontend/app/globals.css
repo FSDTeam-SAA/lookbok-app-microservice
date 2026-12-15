@@ -138,6 +138,11 @@ body {
   background: radial-gradient(circle, #ffffffcc 0%, #ffffff33 55%, transparent 75%);
   pointer-events: none;
 }
+/* symbol fonts first so ❄ ♡ ☆ render as monochrome glyphs, never colour emoji */
+.bubble-icon {
+  font-family: "Apple Symbols", "Segoe UI Symbol", "Noto Sans Symbols 2", "Noto Sans Symbols", var(--font-body);
+  font-variant-emoji: text;
+}
 .bubble-active {
   box-shadow:
     0 0 0 3px #120304,

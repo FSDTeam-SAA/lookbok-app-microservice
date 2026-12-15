@@ -89,6 +89,7 @@ function PasswordForm() {
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    if (!current) return setError("Enter your current password.");
     if (next.length < 8) return setError("New password must be at least 8 characters.");
     if (next !== repeat) return setError("The two new passwords don't match.");
     setSaving(true);
@@ -134,7 +135,7 @@ function PasswordForm() {
           {error}
         </p>
       )}
-      <button type="submit" className="adm-btn adm-btn-primary" disabled={saving || !current || !next || !repeat}>
+      <button type="submit" className="adm-btn adm-btn-primary" disabled={saving}>
         {saving && <Spinner />}
         {saving ? "Saving…" : "Change password"}
       </button>
