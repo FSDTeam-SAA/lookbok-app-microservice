@@ -136,15 +136,9 @@ export default function HomePage() {
 
   const open = useCallback((post: Post) => {
     setOpenPost(post);
+    // Still counted for the owner's admin stats; not shown on the public site.
     if (!firstTimeThisSession(`view:${post.id}`)) return;
-    trackView(post)
-      .then((views) => {
-        if (views === null) return;
-        const update = (p: Post) => (p.id === post.id ? { ...p, views } : p);
-        setPosts((prev) => prev?.map(update) ?? prev);
-        setOpenPost((cur) => (cur && cur.id === post.id ? { ...cur, views } : cur));
-      })
-      .catch(() => {});
+    trackView(post).catch(() => {});
   }, []);
 
   const close = useCallback(() => setOpenPost(null), []);

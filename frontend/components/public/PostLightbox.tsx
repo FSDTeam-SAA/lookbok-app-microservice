@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useFocusTrap, useScrollLock } from "@/components/ui/motion";
 import { imageUrl, videoPoster, videoUrl } from "@/lib/cloudinary";
-import { formatCount, formatPostDate } from "@/lib/format";
+import { formatPostDate } from "@/lib/format";
 import { Tags } from "./PostCard";
 import type { Post } from "@/lib/types";
 
@@ -100,10 +100,7 @@ export function PostLightbox({ post, onClose, onTag }: Props) {
             post.caption && <p className="whitespace-pre-line text-lg leading-relaxed text-ink">{post.caption}</p>
           )}
           <Tags tags={post.tags} onTag={onTag} />
-          <div className="mt-3 flex items-center justify-between text-sm text-ash-dim">
-            <span>{formatPostDate(post.postedAt)}</span>
-            <span aria-label={`${post.views} views`}>👁 {formatCount(post.views)} {post.views === 1 ? "view" : "views"}</span>
-          </div>
+          <p className="mt-3 text-sm text-ash-dim">{formatPostDate(post.postedAt)}</p>
         </div>
       </div>
     </div>

@@ -86,7 +86,7 @@ reference/ design files (do not modify)
 - "All" bubble is built-in (not a DB category), no custom cover.
 - Deleting a category un-assigns its posts (they still show under "all"); confirm dialog states the count.
 - Admin has a small change-password form (`PATCH /api/auth/password`).
-- View counts are public: per-post views in the lightbox, total visits in the footer; also in admin stats.
+- View counts: total visits shown in the public footer. Per-post views are tracked but shown only in admin stats (client asked Dec 28 to hide them from cards and the post view).
 - Backend in TypeScript. Admin uses the same dark-red palette, plainer and high-contrast.
 - Custom bubble covers are in scope (client requirements list "custom pic bubbles").
 - Music: one track, uploaded by the owner from the dashboard.
